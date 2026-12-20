@@ -72,8 +72,7 @@ void BMP::save(file_t file) {
 BMP::operator image_t(void) {
 	return image_t(
 		pixel_data, this->info_header.bits_per_pixel,
-		palette, 24,
-		this->info_header.width,
-		this->info_header.height
+		this->info_header.width, this->info_header.height,
+		palette, 24
 	);
 }
