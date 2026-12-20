@@ -21,11 +21,12 @@ void test_txt(void) {
 uint32_t pix_transform_not(uint32_t pix, uint8_t) {
 	return ~pix;
 }
+
 uint32_t pix_transform(uint32_t pix, uint8_t) {
-	uint8_t r = ((pix >> 16U) & 0xFFU);
-	uint8_t g = ((pix >> 8U) & 0xFFU);
-	uint8_t b = ((pix >> 0U) & 0xFFU);
-	return ((r << 16U) | (g << 8U) | (b << 0U));
+	uint8_t r = ((pix >> 10U) & 0x1FU);
+	uint8_t g = ((pix >> 5U) & 0x1FU);
+	uint8_t b = ((pix >> 0U) & 0x1FU);
+	return ((r << 10U) | (g << 5U) | (b << 0U));
 }
 
 uint32_t pix_kernel_avg(void** const kernel, uint8_t* bit_offs, uint8_t kw, uint8_t kh, uint8_t bpp) {
@@ -55,9 +56,10 @@ void test_bmp(void) {
 	bmp.load("../test/files/image1.bmp");
 
 	image_t img = bmp;
-	//img.map(pix_transform_not);
+	//img.map(pix_transform_bs);
 	//img.map(pix_transform);
-	img.map(pix_kernel_avg, 10, 1);
+	//img.map(pix_transform_not);
+	img.map(pix_kernel_avg, 2, 2);
 
 	bmp.save("../test/files/image_edit.bmp");
 }

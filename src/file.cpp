@@ -9,9 +9,47 @@
 /*<!
  * file_exception
  */
-template<> str_t file_exception<NOT_FOUND>::what() const noexcept			{ return file; }
-template<> str_t file_exception<MAGIC_MISMATCH>::what() const noexcept		{ return file; }
-template<> str_t file_exception<FILE_CORRUPTED>::what() const noexcept		{ return file; }
+constexpr str_t file_exception_msg[] = {
+	"FILE NOT FOUND: ",
+	"MAGIC MISMATCH: ",
+	"FILE CORRUPTED: "
+};
+
+
+template<file_exception_t T> file_exception<T>::file_exception(str_t file) {
+	this->file = file;
+	this->msg = (str_t)malloc(strlen(file) + strlen(file_exception_msg[T]));
+	sprintf((char*)this->msg, "%s%s", file_exception_msg[T], file);
+}
+template<> file_exception<NOT_FOUND>::file_exception(str_t file);
+template<> file_exception<MAGIC_MISMATCH>::file_exception(str_t file);
+template<> file_exception<FILE_CORRUPTED>::file_exception(str_t file);
+
+template<file_exception_t T> file_exception<T>::~file_exception(void) { free((void*)this->msg); }
+template<> file_exception<NOT_FOUND>::~file_exception(void);
+template<> file_exception<MAGIC_MISMATCH>::~file_exception(void);
+template<> file_exception<FILE_CORRUPTED>::~file_exception(void);
+
+template<file_exception_t T> str_t file_exception<T>::what(void) const noexcept { return this->msg; }
+template<> str_t file_exception<NOT_FOUND>::what(void) const noexcept;
+template<> str_t file_exception<MAGIC_MISMATCH>::what(void) const noexcept;
+template<> str_t file_exception<FILE_CORRUPTED>::what(void) const noexcept;
+
+
+
+/*<!
+ * memory exception
+ */
+memory_exception::memory_exception(str_t func) {
+	this->func = func;
+	this->msg = (str_t)malloc(strlen(func) + 21);
+	sprintf((char*)this->msg, "MEMORY EXCEPTION IN: %s", func);
+}
+memory_exception::~memory_exception(void) {
+	free((void*)this->msg);
+}
+
+str_t memory_exception::what(void) const noexcept { return this->msg; }
 
 
 
@@ -26,7 +64,6 @@ file_t::file_t(str_t fname, uint32_t permission) {
 void file_t::open(oflag_t flags) {
 	this->fd = ::open(this->fname, flags, this->permission);
 	if (fd < 0) { throw file_exception<NOT_FOUND>(fname); }
-
 }
 
 void file_t::close(void) {

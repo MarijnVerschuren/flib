@@ -3,38 +3,44 @@
 //
 #include "image.hpp"
 
+#include "file.hpp"
 
-image_t::image_t(void* pix_data, uint8_t bpp, void* palette, uint8_t bpi, uint32_t width, uint32_t height) {
+
+image_t::image_t(void* pix_data, uint8_t bpp, uint32_t width, uint32_t height, void* palette, uint8_t bpe) {
 	this->pixel_data = pix_data;
 	this->palette = palette;
 	this->bpp = bpp;
-	this->bpi = bpi;
+	this->bpe = bpe;
 	this->width = width;
 	this->height = height;
 
-	size = (width * height * bpp);
-	size = (size >> 3U) + ((size & 0x7U) > 0);
-	mask = (0b1U << bpp) - 1;
+	this->size = (width * height * bpp);
+	this->size = (this->size >> 3U) + ((this->size & 0x7U) > 0);
+	this->pmask = (0b1U << bpp) - 1;
+	this->emask = (0b1U << bpe) - 1;
 }
 
-image_t::image_t(void* pix_data, uint8_t bpp, uint32_t width, uint32_t height) : image_t(pix_data, bpp, nullptr, 0, width, height) {}
-
 uint32_t image_t::get(uint32_t x, uint32_t y) const {
-	if (x > width || y > height) { return 0; }  // TODO: error
-	uint32_t bit_off = (x + (y * width)) * bpp;
+	if (x > this->width || y > this->height) { throw memory_exception("image::get"); }
+	uint32_t bit_off = (x + (y * this->width)) * this->bpp;
 	uint32_t byte_off = bit_off >> 3U;
 	bit_off &= 0x7U;
- 	return (*((uint32_t*)(&((uint8_t*)pixel_data)[byte_off])) >> bit_off) & mask;
+	uint32_t pix = ((*((uint32_t*)(this->pixel_data + byte_off))) >> bit_off) & this->pmask;
+	if (!this->palette) { return pix; }
+	bit_off = pix * bpe;
+	byte_off = bit_off >> 3U;
+	bit_off &= 0x7U;
+	return ((*((uint32_t*)(this->palette + byte_off))) >> bit_off) & this->emask;
 }
 
 void image_t::set(uint32_t x, uint32_t y, uint32_t val) {
-	if (x > width || y > height) { return; }  // TODO: error
+	if (x > width || y > height) { throw memory_exception("image::set"); }
 	uint32_t bit_off = (x + (y * width)) * bpp;
 	uint32_t byte_off = bit_off >> 3U;
 	bit_off &= 0x7U;
 	uint32_t* ptr = ((uint32_t*)(&((uint8_t*)pixel_data)[byte_off]));
-	*ptr &= ~(mask << bit_off);
-	*ptr |= (val & mask) << bit_off;
+	*ptr &= ~(pmask << bit_off);
+	*ptr |= (val & pmask) << bit_off;
 }
 
 void image_t::map(pixel_fn fn) {
@@ -43,9 +49,9 @@ void image_t::map(pixel_fn fn) {
 	uint32_t tmp, *ptr;
 	for (uint32_t i = 0; i < size; i += byte_per_pixel) {
 		ptr = ((uint32_t*)(&((uint8_t*)pixel_data)[i]));
-		tmp = (*ptr >> bit_off) & mask;
-		*ptr &= ~(mask << bit_off);
-		*ptr |= (fn(tmp, bpp) & mask) << bit_off;
+		tmp = (*ptr >> bit_off) & pmask;
+		*ptr &= ~(pmask << bit_off);
+		*ptr |= (fn(tmp, bpp) & pmask) << bit_off;
 	}
 }
 
@@ -71,7 +77,7 @@ void image_t::map(kernel_fn fn, uint8_t kernel_width, uint8_t kernel_height) {
 					bit_off = ((x + xk) + (y + yk) * width) * bpp;
 					ptr = (uint32_t*)(&((uint8_t*)pixel_data)[bit_off >> 3U]);
 					bit_off &= 0x7U;
-					*ptr &= ~(mask << bit_off);
+					*ptr &= ~(pmask << bit_off);
 					*ptr |= (tmp << bit_off);
 				}
 			}

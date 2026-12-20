@@ -8,37 +8,46 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <malloc.h>
+#include <string.h>
 
 #include "types.hpp"
 
 
 
 /*<!
- * file_exception
+ * file exception
  */
 typedef enum {
-	NOT_FOUND,
-	MAGIC_MISMATCH,
-	FILE_CORRUPTED
+	NOT_FOUND = 0,
+	MAGIC_MISMATCH = 1,
+	FILE_CORRUPTED = 2
 } file_exception_t;
 
 template<file_exception_t T>
 class file_exception : public std::exception {
+public:
+	explicit file_exception(str_t file);
+	~file_exception(void) override;
+	_ND str_t what(void) const noexcept override;
+
 private:
 	str_t file = nullptr;
-public:
-	explicit file_exception(str_t file) { this->file = file; };
-
-	// TODO: type switching
-	_ND str_t what() const noexcept override;
+	str_t msg = nullptr;
 };
 
+
+/*<!
+ * memory exception
+ */
 class memory_exception: public std::exception {
+public:
+	explicit memory_exception(str_t func);
+	~memory_exception(void) override;
+	_ND str_t what(void) const noexcept override;
+
 private:
 	str_t func = nullptr;
-public:
-	explicit memory_exception(str_t func) { this->func = func; };
-	_ND str_t what() const noexcept override { return this->func; };
+	str_t msg = nullptr;
 };
 
 
